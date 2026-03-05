@@ -146,17 +146,13 @@ public class HttpClient {
      Start Request
      */
     public func start() {
-        let session = URLSession(configuration: URLSessionConfiguration.default)
+        let session = URLSession(configuration: URLSessionConfiguration.ephemeral)  // ephemeral, not default
         var request = URLRequest(url: url)
         if closeConn {
             request.addValue("close", forHTTPHeaderField: "Connection")
         }
-        if let method = self.method {
-            request.httpMethod = method
-        }
-        if let data = self.data {
-            request.httpBody = data
-        }
+        if let method = self.method { request.httpMethod = method }
+        if let data = self.data { request.httpBody = data }
         if let contentType = self.contentType {
             request.addValue(contentType, forHTTPHeaderField: "Content-Type")
         }
@@ -165,9 +161,9 @@ public class HttpClient {
                 request.addValue(field.value, forHTTPHeaderField: field.key)
             }
         }
-        let task = session.dataTask(with: request) {
-            (data, response, error) in
+        let task = session.dataTask(with: request) { (data, response, error) in
             self.delegate?(data, response, error)
+            session.finishTasksAndInvalidate()  // ← ADD THIS
         }
         task.resume()
     }
